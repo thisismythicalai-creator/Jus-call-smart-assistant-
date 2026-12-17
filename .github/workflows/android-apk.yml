@@ -37,12 +37,6 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Set up Gradle 8.11.1
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          gradle-version: "8.11.1"
-          cache-provider: basic
-
       - name: Extract Android project
         shell: bash
         run: |
@@ -56,11 +50,20 @@ jobs:
           test -f "$PROJECT_DIR/settings.gradle.kts"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Build debug APK
+      - name: Install Gradle 8.11.1
+        shell: bash
         run: |
+          set -euo pipefail
+          curl -fsSL "https://services.gradle.org/distributions/gradle-8.11.1-bin.zip" -o /tmp/gradle-8.11.1-bin.zip
+          unzip -q /tmp/gradle-8.11.1-bin.zip -d /tmp
+          /tmp/gradle-8.11.1/bin/gradle --version
+
+      - name: Build debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
           cd "$PROJECT_DIR"
-          gradle --version
-          gradle --no-daemon --stacktrace :app:assembleDebug
+          /tmp/gradle-8.11.1/bin/gradle --no-daemon --stacktrace :app:assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
